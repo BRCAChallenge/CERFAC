@@ -39,6 +39,7 @@ workflow notebook_or_calculations {
 
     output {
         File executed_notebook = run_notebook.executed_notebook
+        File variant_odds_ratios = run_notebook.variant_odds_ratios
     }
 }
 
@@ -62,6 +63,7 @@ task run_notebook {
         papermill /opt/cerfac/notebook_or_calculations.ipynb executed_notebook.ipynb \
             -k ir \
             -p input_file input.csv \
+            -p output_file variant_odds_ratios.csv \
             ~{if defined(control) then "-p control " + select_first([control]) else ""} \
             ~{if defined(case) then "-p case " + select_first([case]) else ""} \
             ~{if defined(d0) then "-p d0 " + select_first([d0]) else ""} \
@@ -72,10 +74,11 @@ task run_notebook {
 
     output {
         File executed_notebook = "executed_notebook.ipynb"
+        File variant_odds_ratios = "variant_odds_ratios.csv"
     }
 
     runtime {
-        docker: "brcachallenge/cerfac@sha256:072fa0e6891e4eb5b0cb70e8ee9dafc15ae3590a78e8791ba4dac4e345ed5e54"
+        docker: "brcachallenge/cerfac@sha256:3817d0fd94ca21f1f192790bdd50ee16fe423f47ac60263b4611cfbc65780235"
         memory: mem_gb + " GB"
         cpu: cpu
     }
