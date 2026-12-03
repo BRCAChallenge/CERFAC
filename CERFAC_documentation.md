@@ -161,6 +161,11 @@ At this time, when you examine your row in the Data table, you should see values
 
 Repeat the steps in Step 3 to open a workflow. This time, select the workflow "merge_clinical_functional_data_vrs_offline". This merges the calibration variants, the functional scores file you provided, and the clinical observational data file you provided. 
 
+This workflow takes three arguments.  The first specifies your clinical data file, which you uploaded in Step 2. The second specifies your uncalibrated functional assay, which you also uploaded in Step 2.  The third specifies the output of the workflow that you ran in Step 3.  To specify these arguments, fill in the inputs menu as shown below.
+
+![](https://github.com/BRCAChallenge/CERFAC/blob/main/doc_images/17_merge_variants_workflow_example.png?raw=true)
+
+Note that it is imperative that these files specify the variant in the first column, identified with HGVS.
 
 Because variant nomenclature varies widely, this workflow interacts with an API to obtain the VRS IDs of  the variants within each file, and then uses these VRS IDs to perform a merge. The files can be in any of the following formats: TSV, CSV, or tab separated TXT. 
 However, only **HGVS variants** (cDNA/coding or genomic) *with valid accessions* OR **gnomAD VCF** style variants are supported. **The column with variant IDs must be the first column in your files.** The workflow will fail if that is not the case. 
