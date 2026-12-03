@@ -1,0 +1,5 @@
+{
+  "notebook_or_calculations.merged_variants_file": "workflows/test/merged_brca1_scored_subset.csv",
+  "notebook_or_calculations.control": 43481,
+  "notebook_or_calculations.case": 46306
+}
