@@ -19,15 +19,13 @@ The project is designed for deployment on Terra (Broad Institute) but can also r
 
 The main execution flows through three sequential WDL workflows:
 
-- **workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl**: Queries NCBI ClinVar via Entrez Direct (EDirect). Creates 5 parallel extraction tasks using bash/awk to parse XML, then merges results. Output: CSV with one row per submitter per variant.
 
-- **workflows/combined_gnomad_clinvar/get_gnomad_vars.wdl**: Queries gnomAD using the Hail Python package. Memory allocation is dynamic based on gene length (15 GB base + 30 GB for genes >1M bp, +45 GB for >2M bp). Merges gnomAD output with ClinVar results.
+- **workflows/get_gnomad_variants/get_gnomad_variants.wdl**: Queries gnomAD using the Hail Python package. Memory allocation is dynamic based on gene length (15 GB base + 30 GB for genes >1M bp, +45 GB for >2M bp). Merges gnomAD output with ClinVar results.
 
 - **workflows/combined_gnomad_clinvar/merge_clinical_functional_data.wdl**: Normalizes variants across files using VRS IDs (via an external API) to handle nomenclature variations. Accepts TSV/CSV/TXT input with HGVS or gnomAD VCF format variants. **Critical: variant ID must be first column.**
 
 ### Additional Components
 
-- **workflows/combined_gnomad_clinvar/merge_clinvar_variants.py**: Python script that merges multiple ClinVar extraction outputs
 - **notebooks/notebooks_OR_Calculations.ipynb**: R-based Jupyter notebook for statistical analysis and threshold calibration
 - **.dockstore.yml**: Dockstore registry configuration (version 1.3.1) for workflow publication
 
@@ -44,25 +42,25 @@ The main execution flows through three sequential WDL workflows:
 ```bash
 java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
      -jar /path/to/cromwell.jar run \
-     workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl \
-     --inputs workflows/test/get_clinvar_variants.brca1.input.json
+     workflows/get_gnomad_variants/get_gnomad_variants.wdl \
+     --inputs workflows/test/get_gnomad_variants.brca1.input.json
 ```
 
-Test inputs are in `workflows/test/` (e.g., `get_clinvar_variants.brca1.input.json`)
+Test inputs are in `workflows/test/` (e.g., `get_gnomad_variants.brca1.input.json`)
 
 ### Testing a Workflow Syntax
 
 Use cromwell's `validate` command to check WDL syntax before running:
 
 ```bash
-java -jar /path/to/cromwell.jar validate workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl
+java -jar /path/to/cromwell.jar validate workflows/get_gnomad_variants/get_gnomad_variants.wdl
 ```
 
 ### Modifying Data Processing
 
-- **ClinVar extraction**: Edit tasks in `get_clinvar_variants.wdl` (e.g., change EDirect queries or XML parsing logic)
-- **gnomAD filtering**: Edit `get_gnomad_vars.wdl` (Hail/Python code embedded in task blocks)
-- **Variant merging logic**: Edit `merge_clinical_functional_data.wdl` or `merge_clinvar_variants.py`
+- **gnomAD extraction**: Edit tasks in `workflows/get_gnomad_variants/get_gnomad_variants.wdl` (Hail/Python code embedded in task blocks)
+- **gnomAD filtering**: Edit `get_gnomad_variants.wdl` (Hail/Python code embedded in task blocks)
+- **Variant merging logic**: Edit `merge_clinical_functional_data_vrs_offline.wdl`
 
 ### Updating Example Data
 
@@ -153,7 +151,7 @@ docker run --rm cerfac-gnomad:latest python3 -c "import hail; print(hail.__versi
 
 ### Local Cromwell Setup
 
-A pre-downloaded Cromwell JAR is included: `tools/cromwell-86.jar` (241 MB)
+A pre-downloaded Cromwell JAR is included: `tools/cromwell-89.jar` (241 MB)
 
 **Prerequisites**:
 - Java Runtime Environment (JRE) - `brew install java` on macOS
@@ -163,23 +161,22 @@ A pre-downloaded Cromwell JAR is included: `tools/cromwell-86.jar` (241 MB)
 ### WDL Validation
 
 ```bash
-java -jar tools/cromwell-86.jar validate workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl
+java -jar tools/cromwell-89.jar validate workflows/get_gnomad_variants/get_gnomad_variants.wdl
 ```
 
 ### Running Workflows Locally
 
 ```bash
 java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
-     -jar tools/cromwell-86.jar run \
-     workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl \
-     --inputs workflows/test/get_clinvar_variants.brca1.input.json
+     -jar tools/cromwell-89.jar run \
+     workflows/get_gnomad_variants/get_gnomad_variants.wdl \
+     --inputs workflows/test/get_gnomad_variants.brca1.input.json
 ```
 
 **See [CROMWELL_SETUP.md](CROMWELL_SETUP.md) for detailed configuration and troubleshooting.**
 
 ## Key External Dependencies
 
-- **NCBI EDirect**: Command-line E-utilities interface (bash commands in `get_clinvar_variants.wdl`)
 - **Hail**: Python package for gnomAD queries
 - **VRS/Variation ID API**: Used in `merge_clinical_functional_data.wdl` to normalize variant nomenclature
 - **Terra workspace** (production): Handles file management, data tables, workflow execution, cost tracking
@@ -192,7 +189,7 @@ java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
 - **docker/README.md** - Docker image reference and documentation
 - **CROMWELL_SETUP.md** - Cromwell installation, configuration, and troubleshooting guide
 - **test_harness.sh** - Automated testing script for Docker images and WDL validation
-- **tools/cromwell-86.jar** - Cromwell workflow engine (241 MB, not committed to git)
+- **tools/cromwell-89.jar** - Cromwell workflow engine (241 MB, not committed to git)
 
 ### Files Deleted
 
