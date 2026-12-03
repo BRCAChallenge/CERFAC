@@ -1,39 +1,39 @@
 # Docker Images
 
-Three Docker images power the CERFAC pipeline, hosted on Docker Hub at [`brcachallenge/cerfac`](https://hub.docker.com/r/brcachallenge/cerfac):
+The CERFAC pipeline pulls images hosted on Docker Hub at [`brcachallenge/cerfac`](https://hub.docker.com/r/brcachallenge/cerfac). The workflows reference these by tag or pinned digest; see `CLAUDE.md` for the current list.
 
-## 1. brcachallenge/cerfac:clinvar-latest
+## 1. brcachallenge/cerfac:clinvar-v1
 **Purpose**: Extract ClinVar variant data from NCBI  
 **Base**: ubuntu:22.04  
 **Key tools**: NCBI EDirect, Python (pandas, natsort)  
 **Size**: ~257 MB compressed
 
-Runs `get_clinvar_variants.wdl` to query ClinVar via EDirect and parse XML responses.
+Used by `get_gnomad_variants.wdl` for gene location lookup.
 
-## 2. brcachallenge/cerfac:merge-latest
+## 2. brcachallenge/cerfac:merge-v1
 **Purpose**: Merge functional assay scores with clinical data  
 **Base**: ubuntu:22.04  
 **Key tools**: Python (pandas, natsort, requests)  
 **Size**: ~242 MB compressed
 
-Runs `merge_clinical_functional_data.wdl` to normalize variants and merge datasets via VRS API.
+Used by the older `merge_clinical_functional_data.wdl`. The current merge workflow, `merge_clinical_functional_data_vrs_offline.wdl`, uses `brcachallenge/cerfac:vrs-offline` to compute VRS IDs locally with no network calls.
 
-## 3. brcachallenge/cerfac:gnomad-latest
+## 3. brcachallenge/cerfac:gnomad-v3
 **Purpose**: Query population variant frequencies  
 **Base**: hailgenetics/hail:0.2.131-py3.11  
 **Key tools**: Hail, gnomad package, Python  
 **Size**: ~1.28 GB compressed
 
-Runs `get_gnomad_vars.wdl` to retrieve allele frequencies from gnomAD.
+Used by `get_gnomad_variants.wdl` to retrieve allele frequencies from gnomAD.
 
 ## Using Published Images
 
 Images are automatically pulled from Docker Hub when running workflows on Terra:
 
 ```bash
-docker pull brcachallenge/cerfac:clinvar-latest
-docker pull brcachallenge/cerfac:merge-latest
-docker pull brcachallenge/cerfac:gnomad-latest
+docker pull brcachallenge/cerfac:clinvar-v1
+docker pull brcachallenge/cerfac:merge-v1
+docker pull brcachallenge/cerfac:gnomad-v3
 ```
 
 ## Building Locally
