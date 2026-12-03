@@ -176,7 +176,7 @@ To calibrate the variants, use the Jupyter notebook analysis in the workspace.
 Make sure the environment is set to use R!
 
 To perform this analysis you will need:
-- The output (file) of the three workflows above, which combines the calibration variants the workflow generates for you, the functional assay file you provide, and the clinical observational data file you provide. 
+- The output (file) of the merge workflow above, which combines the calibration variants the workflow generates for you, the functional assay file you provide, and the clinical observational data file you provide. 
 - Functional threshold score cutoffs for the functional assay
 - Odds ratio threshold
 - The population frequency of the relevant disease
@@ -219,23 +219,23 @@ Variants that are skipped will be printed to stdout in the Google Cloud environm
 
 In the parlance of Terra documentation, “workflows” refer to scripts with ordered steps written in WDL (Workflow Description Language), while "Analyses" refer to Jupyter notebooks.
 
-This workspace contains 3 WDL workflows and 1 Jupyter notebook analysis.
+This workspace contains 3 WDL workflows: get_gnomad_variants, merge_clinical_functional_data_vrs_offline, and notebook_or_calculations, which runs the Jupyter notebook analysis.
 
-The 3 workflows are used to generate calibration variants for the gene of interest from gnomAD and ClinVar variants.
+The first workflow gets gnomAD variants for the gene of interest. The merge workflow computes VRS IDs for those variants and your files, then merges them on VRS ID.
 
-The 3rd workflow requires 2 user-provided files:
+The merge workflow requires 2 user-provided files:
 
 - Functional assay data for the gene of interest including scores.
 
 - Clinical observation data pertaining to the gene of interest.
 
-The output will be a tsv file that the user can download and edit.
+The output will be a csv file that the user can download and edit.
 
 The Jupyter notebook contains the actual calibration.
 
 To perform Jupyter notebook analysis you will need:
 
-- The output (file) of the three workflows above, which combines the calibration variants the workflow generates for you, the functional assay file you provide, and the clinical observational data file you provide.
+- The output (file) of the merge workflow above, which combines the calibration variants the workflow generates for you, the functional assay file you provide, and the clinical observational data file you provide.
 
 - Functional threshold score cutoffs for the functional assay
 
