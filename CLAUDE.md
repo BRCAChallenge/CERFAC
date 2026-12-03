@@ -22,7 +22,7 @@ The main execution flows through three sequential WDL workflows:
 
 - **workflows/get_gnomad_variants/get_gnomad_variants.wdl**: Queries gnomAD using the Hail Python package. Memory allocation is dynamic based on gene length (15 GB base + 30 GB for genes >1M bp, +45 GB for >2M bp). Merges gnomAD output with ClinVar results.
 
-- **workflows/combined_gnomad_clinvar/merge_clinical_functional_data.wdl**: Normalizes variants across files using VRS IDs (via an external API) to handle nomenclature variations. Accepts TSV/CSV/TXT input with HGVS or gnomAD VCF format variants. **Critical: variant ID must be first column.**
+- **workflows/combined_gnomad_clinvar/merge_clinical_functional_data_vrs_offline.wdl**: Computes VRS IDs locally (offline Docker image with SeqRepo GRCh38 and UTA, no network calls) for the gnomAD, functional assay, and clinical inputs, then merges them on VRS ID. Variant ID columns are auto-detected unless set explicitly.
 
 ### Additional Components
 
@@ -107,7 +107,7 @@ Three Docker images power the pipeline:
    - Size: ~257 MB
 
 2. **cerfac-merge** (`docker/merge_clinical_data/Dockerfile`): Python with requests library
-   - Used for: Variant normalization API calls + data merging
+   - Used for: Data merging
    - Size: ~242 MB
 
 3. **cerfac-gnomad** (`workflows/get_gnomad_variants/docker/Dockerfile`): Hail + gnomad package
@@ -178,7 +178,7 @@ java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
 ## Key External Dependencies
 
 - **Hail**: Python package for gnomAD queries
-- **VRS/Variation ID API**: Used in `merge_clinical_functional_data.wdl` to normalize variant nomenclature
+- **VRS computation**: Local (`compute_vrs_digests.py` in the `brcachallenge/cerfac:vrs-offline` image), used by `merge_clinical_functional_data_vrs_offline.wdl`
 - **Terra workspace** (production): Handles file management, data tables, workflow execution, cost tracking
 
 ## Cleanup & Infrastructure
@@ -210,7 +210,7 @@ Only infrastructure and reference documentation is committed to the repository. 
 
 - **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_variants.wdl`. Adjust the formula if working with unexpectedly large genes.
 - **ClinVar updates**: EDirect queries return latest ClinVar data; output format may change if NCBI modifies their XML schema.
-- **VRS API changes**: If variant normalization fails, the external VRS API may have been updated; check `merge_clinical_functional_data.wdl` for API version or endpoint.
+- **VRS computation errors**: Check the `vrs_error` column in the per-source outputs and `workflows/compute_vrs_digests/compute_vrs_digests.py`.
 - **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Use `test_harness.sh` to verify locally.
 - **Cromwell version**: cromwell.conf is tuned for specific Cromwell versions; compatibility issues may arise with major version upgrades.
 - **EDirect installation**: ClinVar Dockerfile downloads EDirect at build time; requires internet access and may be slow.
