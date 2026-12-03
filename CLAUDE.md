@@ -32,7 +32,7 @@ The main execution flows through three sequential WDL workflows:
 ### Docker & Cromwell
 
 - **cromwell.conf**: Configures Cromwell backend (default: Local). Uses Docker containers for task isolation.
-- **docker/**: Container images referenced in workflows (e.g., `allisoncheney/cerfac_terra:clinvar`)
+- **docker/**: Local build definitions for test images (`cerfac-clinvar`, `cerfac-merge`, `cerfac-gnomad`). The workflows pull published images, listed below.
 - Runtime attributes in tasks specify memory, CPU, disk, and Docker image per task
 
 ## Common Development Tasks
@@ -98,21 +98,25 @@ Run tests against known reference genes (BRCA1 is well-characterized; PTEN is sm
 
 ## Docker Images & Setup
 
-### Quick Reference
+### Published Images Used by Workflows
 
-Three Docker images power the pipeline:
+| Image | Used by | Notes |
+|-------|---------|-------|
+| `brcachallenge/cerfac:gnomad-v3` | `get_gnomad_variants.wdl` (Hail query) | Pinned by digest |
+| `brcachallenge/cerfac:clinvar-v1` | `get_gnomad_variants.wdl` (gene location) | |
+| `brcachallenge/cerfac:vrs-offline` | `merge_clinical_functional_data_vrs_offline.wdl` (VRS computation) | Pinned by digest; SeqRepo GRCh38 + UTA, no network |
+| `brcachallenge/cerfac:or-calculations` | `notebook_or_calculations.wdl` (papermill notebook) | Pinned by digest |
+| `brcachallenge/cerfac:merge-v1` | `merge_clinical_functional_data.wdl` (older merge) | |
+
+Pinned digests are the multi-platform index digests, so Terra and local runs resolve the same image.
+
+### Local Test Images
+
+`docker/` defines three local images used by `test_harness.sh`. The workflows do not use them.
 
 1. **cerfac-clinvar** (`docker/clinvar/Dockerfile`): NCBI EDirect + Python (pandas, natsort)
-   - Used for: ClinVar variant extraction via XML parsing
-   - Size: ~257 MB
-
 2. **cerfac-merge** (`docker/merge_clinical_data/Dockerfile`): Python with requests library
-   - Used for: Data merging
-   - Size: ~242 MB
-
 3. **cerfac-gnomad** (`workflows/get_gnomad_variants/docker/Dockerfile`): Hail + gnomad package
-   - Used for: Population frequency queries
-   - Size: ~2+ GB (includes Hail JVM)
 
 **See [docker/README.md](docker/README.md) for detailed image information.**
 
