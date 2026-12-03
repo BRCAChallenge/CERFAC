@@ -18,8 +18,8 @@ workflow notebook_or_calculations {
 
     input {
         File merged_variants_file
-        Int? control
-        Int? case
+        Int control
+        Int case
         Float? d0
         Float? oddsrat
         Float? loss_of_function_threshold
@@ -47,8 +47,8 @@ workflow notebook_or_calculations {
 task run_notebook {
     input {
         File merged_variants_file
-        Int? control
-        Int? case
+        Int control
+        Int case
         Float? d0
         Float? oddsrat
         Float? loss_of_function_threshold
@@ -64,8 +64,8 @@ task run_notebook {
             -k ir \
             -p input_file input.csv \
             -p output_file variant_odds_ratios.csv \
-            ~{if defined(control) then "-p control " + select_first([control]) else ""} \
-            ~{if defined(case) then "-p case " + select_first([case]) else ""} \
+            -p control ~{control} \
+            -p case ~{case} \
             ~{if defined(d0) then "-p d0 " + select_first([d0]) else ""} \
             ~{if defined(oddsrat) then "-p oddsrat " + select_first([oddsrat]) else ""} \
             ~{if defined(loss_of_function_threshold) then "-p loss_of_function_threshold " + select_first([loss_of_function_threshold]) else ""} \
