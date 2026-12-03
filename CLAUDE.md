@@ -112,7 +112,7 @@ Pinned digests are the multi-platform index digests, so Terra and local runs res
 
 ### Local Test Images
 
-`docker/` defines three local images used by `test_harness.sh`. The workflows do not use them.
+`docker/` defines three local images. The workflows do not use them.
 
 1. **cerfac-clinvar** (`docker/clinvar/Dockerfile`): NCBI EDirect + Python (pandas, natsort)
 2. **cerfac-merge** (`docker/merge_clinical_data/Dockerfile`): Python with requests library
@@ -192,7 +192,6 @@ java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
 - **docker/build.sh** - Multi-platform Docker builder for AMD64 and ARM64
 - **docker/README.md** - Docker image reference and documentation
 - **CROMWELL_SETUP.md** - Cromwell installation, configuration, and troubleshooting guide
-- **test_harness.sh** - Automated testing script for Docker images and WDL validation
 - **tools/cromwell-89.jar** - Cromwell workflow engine (241 MB, not committed to git)
 
 ### Files Deleted
@@ -215,7 +214,7 @@ Only infrastructure and reference documentation is committed to the repository. 
 - **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_variants.wdl`. Adjust the formula if working with unexpectedly large genes.
 - **ClinVar updates**: EDirect queries return latest ClinVar data; output format may change if NCBI modifies their XML schema.
 - **VRS computation errors**: Check the `vrs_error` column in the per-source outputs and `workflows/compute_vrs_digests/compute_vrs_digests.py`.
-- **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Use `test_harness.sh` to verify locally.
+- **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Verify with a local Cromwell run (see CROMWELL_SETUP.md).
 - **Cromwell version**: cromwell.conf is tuned for specific Cromwell versions; compatibility issues may arise with major version upgrades.
 - **EDirect installation**: ClinVar Dockerfile downloads EDirect at build time; requires internet access and may be slow.
 
