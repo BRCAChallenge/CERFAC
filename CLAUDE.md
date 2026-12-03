@@ -208,7 +208,7 @@ Only infrastructure and reference documentation is committed to the repository. 
 
 ## Notes for Modifications
 
-- **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_vars.wdl`. Adjust the formula if working with unexpectedly large genes.
+- **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_variants.wdl`. Adjust the formula if working with unexpectedly large genes.
 - **ClinVar updates**: EDirect queries return latest ClinVar data; output format may change if NCBI modifies their XML schema.
 - **VRS API changes**: If variant normalization fails, the external VRS API may have been updated; check `merge_clinical_functional_data.wdl` for API version or endpoint.
 - **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Use `test_harness.sh` to verify locally.
