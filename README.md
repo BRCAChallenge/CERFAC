@@ -36,10 +36,7 @@ Functional    → ┼→ VRS IDs (offline) → Merge → Statistical Analysis
 Clinical data → ┘                              (R Jupyter notebook)
 ```
 
-Three Docker images handle different stages:
-- `cerfac-clinvar` — NCBI EDirect extraction
-- `cerfac-merge` — Data merging
-- `cerfac-gnomad` — Population frequency lookup via Hail
+The workflows pull published images from `brcachallenge/cerfac`; see [docker/README.md](docker/README.md).
 
 ## Documentation
 

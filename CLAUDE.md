@@ -32,7 +32,6 @@ The main execution flows through three sequential WDL workflows:
 ### Docker & Cromwell
 
 - **cromwell.conf**: Configures Cromwell backend (default: Local). Uses Docker containers for task isolation.
-- **docker/**: Local build definitions for test images (`cerfac-clinvar`, `cerfac-merge`, `cerfac-gnomad`). The workflows pull published images, listed below.
 - Runtime attributes in tasks specify memory, CPU, disk, and Docker image per task
 
 ## Common Development Tasks
@@ -109,47 +108,6 @@ Run tests against known reference genes (BRCA1 is well-characterized; PTEN is sm
 | `brcachallenge/cerfac:merge-v1` | `merge_clinical_functional_data.wdl` (older merge) | |
 
 Pinned digests are the multi-platform index digests, so Terra and local runs resolve the same image.
-
-### Local Test Images
-
-`docker/` defines three local images. The workflows do not use them.
-
-1. **cerfac-clinvar** (`docker/clinvar/Dockerfile`): NCBI EDirect + Python (pandas, natsort)
-2. **cerfac-merge** (`docker/merge_clinical_data/Dockerfile`): Python with requests library
-3. **cerfac-gnomad** (`workflows/get_gnomad_variants/docker/Dockerfile`): Hail + gnomad package
-
-**See [docker/README.md](docker/README.md) for detailed image information.**
-
-### Building Images Locally
-
-**Multi-platform builder** (recommended):
-```bash
-# Build for current platform
-./docker/build.sh
-
-# Build for specific platform
-./docker/build.sh linux/amd64          # AMD64 (production/Terra)
-./docker/build.sh linux/arm64          # ARM64 (Apple Silicon, ARM servers)
-./docker/build.sh linux/amd64,linux/arm64 build  # Both platforms
-```
-
-Supports building for AMD64 (production workflows) and ARM64 (local development). Uses Docker buildx for efficient multi-platform builds.
-
-**Manual builds** (single platform):
-```bash
-docker build -t cerfac-clinvar:latest docker/clinvar/
-docker build -t cerfac-merge:latest docker/merge_clinical_data/
-docker build -t cerfac-gnomad:latest workflows/get_gnomad_variants/docker/
-```
-
-### Testing Docker Installation
-
-```bash
-# Quick validation
-docker run --rm cerfac-clinvar:latest esearch -help
-docker run --rm cerfac-merge:latest python3 -c "import requests; print(requests.__version__)"
-docker run --rm cerfac-gnomad:latest python3 -c "import hail; print(hail.__version__)"
-```
 
 ## Cromwell Configuration & Testing
 
