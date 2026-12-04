@@ -35,10 +35,3 @@ docker pull brcachallenge/cerfac:clinvar-v1
 docker pull brcachallenge/cerfac:merge-v1
 docker pull brcachallenge/cerfac:gnomad-v3
 ```
-
-## Notes
-
-- ClinVar and Merge images are 95% identical; consolidation possible in future
-- gnomAD image is large due to Hail framework
-- EDirect downloads from NCBI at build time (~1-2 minutes)
-- All images assume docker user created (though workflows run as root)
