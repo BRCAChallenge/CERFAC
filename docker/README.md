@@ -36,42 +36,6 @@ docker pull brcachallenge/cerfac:merge-v1
 docker pull brcachallenge/cerfac:gnomad-v3
 ```
 
-## Building Locally
-
-To build images locally for development:
-
-```bash
-./docker/build.sh                    # Build for current platform
-./docker/build.sh linux/amd64        # Build for AMD64 (production)
-./docker/build.sh linux/arm64        # Build for ARM64 (development)
-```
-
-Or manually:
-
-```bash
-docker build -t cerfac-clinvar docker/clinvar/
-docker build -t cerfac-merge docker/merge_clinical_data/
-docker build -t cerfac-gnomad workflows/get_gnomad_variants/docker/
-```
-
-## Testing
-
-Validate image functionality:
-
-```bash
-docker run --rm brcachallenge/cerfac:clinvar-latest esearch -help
-docker run --rm brcachallenge/cerfac:merge-latest python3 -c "import requests; print('OK')"
-docker run --rm brcachallenge/cerfac:gnomad-latest python3 -c "import hail; print('OK')"
-```
-
-Or with local builds:
-
-```bash
-docker run --rm cerfac-clinvar esearch -help
-docker run --rm cerfac-merge python3 -c "import requests; print('OK')"
-docker run --rm cerfac-gnomad python3 -c "import hail; print('OK')"
-```
-
 ## Notes
 
 - ClinVar and Merge images are 95% identical; consolidation possible in future
