@@ -5,7 +5,7 @@
 **Prerequisites:**
 - Java (JRE/JDK 11+)
 - Docker daemon running
-- Pre-built `cerfac:vrs-offline` Docker image
+- Network access to pull the pinned `brcachallenge/cerfac` images from Docker Hub
 
 **Run workflow:**
 ```bash
@@ -45,22 +45,18 @@ docker --version
 
 ## Setup
 
-### 1. Build Offline VRS Docker Image
+### 1. Docker Images
 
-```bash
-cd workflows/compute_vrs_digests
-docker build -t cerfac:vrs-offline .
-```
-- **Time**: 10-15 minutes
-- **Size**: 13.3 GB (SeqRepo GRCh38 + UTA + PostgreSQL)
-- One-time setup
+The workflows pull the VRS image by digest from `brcachallenge/cerfac`, so there is no build step to run the workflow. The image is about 13.3 GB (SeqRepo GRCh38 + UTA + PostgreSQL).
+
+To build it yourself (development only), run `docker build -t cerfac:vrs-offline workflows/compute_vrs_digests/`. This needs `uta_20241220.pgd`, which is not in git, and the local tag is not used by the workflows.
 
 ### 2. Configuration
 
 `workflows/combined_gnomad_clinvar/cromwell.conf` is pre-configured:
 - Backend: Local (runs on this machine)
 - Docker: Enabled with proper volume mounts
-- VRS tasks: Automatically use `cerfac:vrs-offline` image
+- VRS tasks: Use the pinned `brcachallenge/cerfac` image from the WDL
 
 No changes needed for basic use.
 
@@ -159,7 +155,7 @@ BIOUTILS_NCBI_RETRIES=0
 |-------|----------|
 | "Java not found" | Install JRE: `brew install java` |
 | "Docker daemon not running" | Start Docker application |
-| "Cannot find cerfac:vrs-offline" | Build image: `docker build -t cerfac:vrs-offline workflows/compute_vrs_digests/` |
+| Image pull fails | Check network access; the WDL pulls `brcachallenge/cerfac` by digest |
 | Task timeout | Increase memory in cromwell.conf: `--memory=16g` |
 | Out of memory (OOM) | Increase memory: `--memory=16g` for larger variant files |
 

@@ -19,22 +19,19 @@ The project is designed for deployment on Terra (Broad Institute) but can also r
 
 The main execution flows through three sequential WDL workflows:
 
-- **workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl**: Queries NCBI ClinVar via Entrez Direct (EDirect). Creates 5 parallel extraction tasks using bash/awk to parse XML, then merges results. Output: CSV with one row per submitter per variant.
 
-- **workflows/combined_gnomad_clinvar/get_gnomad_vars.wdl**: Queries gnomAD using the Hail Python package. Memory allocation is dynamic based on gene length (15 GB base + 30 GB for genes >1M bp, +45 GB for >2M bp). Merges gnomAD output with ClinVar results.
+- **workflows/get_gnomad_variants/get_gnomad_variants.wdl**: Queries gnomAD using the Hail Python package. Memory allocation is dynamic based on gene length (15 GB base + 30 GB for genes >1M bp, +45 GB for >2M bp). Merges gnomAD output with ClinVar results.
 
-- **workflows/combined_gnomad_clinvar/merge_clinical_functional_data.wdl**: Normalizes variants across files using VRS IDs (via an external API) to handle nomenclature variations. Accepts TSV/CSV/TXT input with HGVS or gnomAD VCF format variants. **Critical: variant ID must be first column.**
+- **workflows/combined_gnomad_clinvar/merge_clinical_functional_data_vrs_offline.wdl**: Computes VRS IDs locally (offline Docker image with SeqRepo GRCh38 and UTA, no network calls) for the gnomAD, functional assay, and clinical inputs, then merges them on VRS ID. Variant ID columns are auto-detected unless set explicitly.
 
 ### Additional Components
 
-- **workflows/combined_gnomad_clinvar/merge_clinvar_variants.py**: Python script that merges multiple ClinVar extraction outputs
 - **notebooks/notebooks_OR_Calculations.ipynb**: R-based Jupyter notebook for statistical analysis and threshold calibration
 - **.dockstore.yml**: Dockstore registry configuration (version 1.3.1) for workflow publication
 
 ### Docker & Cromwell
 
 - **cromwell.conf**: Configures Cromwell backend (default: Local). Uses Docker containers for task isolation.
-- **docker/**: Container images referenced in workflows (e.g., `allisoncheney/cerfac_terra:clinvar`)
 - Runtime attributes in tasks specify memory, CPU, disk, and Docker image per task
 
 ## Common Development Tasks
@@ -44,25 +41,25 @@ The main execution flows through three sequential WDL workflows:
 ```bash
 java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
      -jar /path/to/cromwell.jar run \
-     workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl \
-     --inputs workflows/test/get_clinvar_variants.brca1.input.json
+     workflows/get_gnomad_variants/get_gnomad_variants.wdl \
+     --inputs workflows/test/get_gnomad_variants.brca1.input.json
 ```
 
-Test inputs are in `workflows/test/` (e.g., `get_clinvar_variants.brca1.input.json`)
+Test inputs are in `workflows/test/` (e.g., `get_gnomad_variants.brca1.input.json`)
 
 ### Testing a Workflow Syntax
 
 Use cromwell's `validate` command to check WDL syntax before running:
 
 ```bash
-java -jar /path/to/cromwell.jar validate workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl
+java -jar /path/to/cromwell.jar validate workflows/get_gnomad_variants/get_gnomad_variants.wdl
 ```
 
 ### Modifying Data Processing
 
-- **ClinVar extraction**: Edit tasks in `get_clinvar_variants.wdl` (e.g., change EDirect queries or XML parsing logic)
-- **gnomAD filtering**: Edit `get_gnomad_vars.wdl` (Hail/Python code embedded in task blocks)
-- **Variant merging logic**: Edit `merge_clinical_functional_data.wdl` or `merge_clinvar_variants.py`
+- **gnomAD extraction**: Edit tasks in `workflows/get_gnomad_variants/get_gnomad_variants.wdl` (Hail/Python code embedded in task blocks)
+- **gnomAD filtering**: Edit `get_gnomad_variants.wdl` (Hail/Python code embedded in task blocks)
+- **Variant merging logic**: Edit `merge_clinical_functional_data_vrs_offline.wdl`
 
 ### Updating Example Data
 
@@ -100,60 +97,23 @@ Run tests against known reference genes (BRCA1 is well-characterized; PTEN is sm
 
 ## Docker Images & Setup
 
-### Quick Reference
+### Published Images Used by Workflows
 
-Three Docker images power the pipeline:
+| Image | Used by | Notes |
+|-------|---------|-------|
+| `brcachallenge/cerfac:gnomad-v3` | `get_gnomad_variants.wdl` (Hail query) | Pinned by digest |
+| `brcachallenge/cerfac:clinvar-v1` | `get_gnomad_variants.wdl` (gene location) | |
+| `brcachallenge/cerfac:vrs-offline` | `merge_clinical_functional_data_vrs_offline.wdl` (VRS computation) | Pinned by digest; SeqRepo GRCh38 + UTA, no network |
+| `brcachallenge/cerfac:or-calculations` | `notebook_or_calculations.wdl` (papermill notebook) | Pinned by digest |
+| `brcachallenge/cerfac:merge-v1` | `merge_clinical_functional_data.wdl` (older merge) | |
 
-1. **cerfac-clinvar** (`docker/clinvar/Dockerfile`): NCBI EDirect + Python (pandas, natsort)
-   - Used for: ClinVar variant extraction via XML parsing
-   - Size: ~257 MB
-
-2. **cerfac-merge** (`docker/merge_clinical_data/Dockerfile`): Python with requests library
-   - Used for: Variant normalization API calls + data merging
-   - Size: ~242 MB
-
-3. **cerfac-gnomad** (`workflows/get_gnomad_variants/docker/Dockerfile`): Hail + gnomad package
-   - Used for: Population frequency queries
-   - Size: ~2+ GB (includes Hail JVM)
-
-**See [docker/README.md](docker/README.md) for detailed image information.**
-
-### Building Images Locally
-
-**Multi-platform builder** (recommended):
-```bash
-# Build for current platform
-./docker/build.sh
-
-# Build for specific platform
-./docker/build.sh linux/amd64          # AMD64 (production/Terra)
-./docker/build.sh linux/arm64          # ARM64 (Apple Silicon, ARM servers)
-./docker/build.sh linux/amd64,linux/arm64 build  # Both platforms
-```
-
-Supports building for AMD64 (production workflows) and ARM64 (local development). Uses Docker buildx for efficient multi-platform builds.
-
-**Manual builds** (single platform):
-```bash
-docker build -t cerfac-clinvar:latest docker/clinvar/
-docker build -t cerfac-merge:latest docker/merge_clinical_data/
-docker build -t cerfac-gnomad:latest workflows/get_gnomad_variants/docker/
-```
-
-### Testing Docker Installation
-
-```bash
-# Quick validation
-docker run --rm cerfac-clinvar:latest esearch -help
-docker run --rm cerfac-merge:latest python3 -c "import requests; print(requests.__version__)"
-docker run --rm cerfac-gnomad:latest python3 -c "import hail; print(hail.__version__)"
-```
+Pinned digests are the multi-platform index digests, so Terra and local runs resolve the same image.
 
 ## Cromwell Configuration & Testing
 
 ### Local Cromwell Setup
 
-A pre-downloaded Cromwell JAR is included: `tools/cromwell-86.jar` (241 MB)
+A pre-downloaded Cromwell JAR is included: `tools/cromwell-89.jar` (241 MB)
 
 **Prerequisites**:
 - Java Runtime Environment (JRE) - `brew install java` on macOS
@@ -163,25 +123,24 @@ A pre-downloaded Cromwell JAR is included: `tools/cromwell-86.jar` (241 MB)
 ### WDL Validation
 
 ```bash
-java -jar tools/cromwell-86.jar validate workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl
+java -jar tools/cromwell-89.jar validate workflows/get_gnomad_variants/get_gnomad_variants.wdl
 ```
 
 ### Running Workflows Locally
 
 ```bash
 java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
-     -jar tools/cromwell-86.jar run \
-     workflows/combined_gnomad_clinvar/get_clinvar_variants.wdl \
-     --inputs workflows/test/get_clinvar_variants.brca1.input.json
+     -jar tools/cromwell-89.jar run \
+     workflows/get_gnomad_variants/get_gnomad_variants.wdl \
+     --inputs workflows/test/get_gnomad_variants.brca1.input.json
 ```
 
 **See [CROMWELL_SETUP.md](CROMWELL_SETUP.md) for detailed configuration and troubleshooting.**
 
 ## Key External Dependencies
 
-- **NCBI EDirect**: Command-line E-utilities interface (bash commands in `get_clinvar_variants.wdl`)
 - **Hail**: Python package for gnomAD queries
-- **VRS/Variation ID API**: Used in `merge_clinical_functional_data.wdl` to normalize variant nomenclature
+- **VRS computation**: Local (`compute_vrs_digests.py` in the `brcachallenge/cerfac:vrs-offline` image), used by `merge_clinical_functional_data_vrs_offline.wdl`
 - **Terra workspace** (production): Handles file management, data tables, workflow execution, cost tracking
 
 ## Cleanup & Infrastructure
@@ -191,8 +150,7 @@ java -Dconfig.file=workflows/combined_gnomad_clinvar/cromwell.conf \
 - **docker/build.sh** - Multi-platform Docker builder for AMD64 and ARM64
 - **docker/README.md** - Docker image reference and documentation
 - **CROMWELL_SETUP.md** - Cromwell installation, configuration, and troubleshooting guide
-- **test_harness.sh** - Automated testing script for Docker images and WDL validation
-- **tools/cromwell-86.jar** - Cromwell workflow engine (241 MB, not committed to git)
+- **tools/cromwell-89.jar** - Cromwell workflow engine (241 MB, not committed to git)
 
 ### Files Deleted
 
@@ -211,10 +169,10 @@ Only infrastructure and reference documentation is committed to the repository. 
 
 ## Notes for Modifications
 
-- **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_vars.wdl`. Adjust the formula if working with unexpectedly large genes.
+- **Memory tuning**: If gnomAD queries fail with OOM, check the dynamic memory calculation in `get_gnomad_variants.wdl`. Adjust the formula if working with unexpectedly large genes.
 - **ClinVar updates**: EDirect queries return latest ClinVar data; output format may change if NCBI modifies their XML schema.
-- **VRS API changes**: If variant normalization fails, the external VRS API may have been updated; check `merge_clinical_functional_data.wdl` for API version or endpoint.
-- **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Use `test_harness.sh` to verify locally.
+- **VRS computation errors**: Check the `vrs_error` column in the per-source outputs and `workflows/compute_vrs_digests/compute_vrs_digests.py`.
+- **Docker image updates**: Workflows reference specific Docker images. Rebuild and push if dependencies change. Verify with a local Cromwell run (see CROMWELL_SETUP.md).
 - **Cromwell version**: cromwell.conf is tuned for specific Cromwell versions; compatibility issues may arise with major version upgrades.
 - **EDirect installation**: ClinVar Dockerfile downloads EDirect at build time; requires internet access and may be slow.
 

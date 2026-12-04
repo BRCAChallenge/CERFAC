@@ -31,16 +31,12 @@ See [CROMWELL_SETUP.md](CROMWELL_SETUP.md) for workflow execution or [CLAUDE.md]
 ## Architecture
 
 ```
-ClinVar Query → ┐
-                ├→ Merge & Normalize → Statistical Analysis
-gnomAD Query  → ┤   (VRS API)          (R Jupyter notebook)
-Your Data ────→ ┘
+gnomAD Query  → ┐
+Functional    → ┼→ VRS IDs (offline) → Merge → Statistical Analysis
+Clinical data → ┘                              (R Jupyter notebook)
 ```
 
-Three Docker images handle different stages:
-- `cerfac-clinvar` — NCBI EDirect extraction
-- `cerfac-merge` — Data merging and API calls
-- `cerfac-gnomad` — Population frequency lookup via Hail
+The workflows pull published images from `brcachallenge/cerfac`; see [docker/README.md](docker/README.md).
 
 ## Documentation
 
